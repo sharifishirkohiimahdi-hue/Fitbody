@@ -159,6 +159,8 @@ body.ui-pc .devicePick,body.ui-mobile .devicePick{display:grid;grid-template-col
 #shot .meter.aim{background:linear-gradient(90deg,#8aa0b8 0 36%,#35b45a 36% 64%,#8aa0b8 64%)}
 #shot .meter.pow{background:linear-gradient(90deg,#2f7df6,#ffc93c,#e63950)}#shot .meter u{position:absolute;top:-5px;width:8%;height:26px;margin-left:-4%;border:3px solid #35b45a;border-radius:6px}
 #shot .sw{justify-content:center;margin-top:9px}#shot button{border:0;border-radius:11px;padding:6px 18px;font:inherit;font-weight:bold;background:#dcebfa;color:#0d2b45;min-height:40px}#shot button.primary{background:#ffc93c}
+#mapArrow{position:fixed;left:0;top:0;width:18px;height:18px;line-height:18px;text-align:center;font-size:17px;color:#ffe066;text-shadow:0 0 4px #000b,0 0 2px #000;opacity:.8;pointer-events:none;z-index:3}#mapArrow[hidden]{display:none}
+#autosave{position:fixed;left:12px;bottom:calc(8px + env(safe-area-inset-bottom));background:rgba(10,32,56,.78);color:#cfe6ff;border-radius:12px;padding:3px 10px;font-size:11px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:3}#autosave.on{opacity:.85}.autoNote{margin:6px 0 0;font-size:12px;text-align:center;color:#3d6e4a}body:not(.playing) #autosave{display:none}
 </style>
 </head>
 <body>
@@ -601,14 +603,14 @@ FB.Renderer = class {
       const R = this.R, root = this.root; root.children.length = 0;
       (this.meshes || []).forEach(m => { R.gl.deleteBuffer(m.buf); R.gl.deleteVertexArray(m.vao); }); this.meshes = [];
       const node = (parent, pos, parts) => { let mesh = null; if (parts) { const b = new FB.Builder(); parts.forEach(a => b.add(...a)); mesh = R.mesh(b); this.meshes.push(mesh); } return parent.add(new FB.Node(mesh, pos)); };
-      const { skin = 0xe8b18a, shirt = 0x1f8fff, pants = 0x172a4a, shoes = 0xff5a36, hair = 0x2b1a12, style = 0 } = look;
+      const { skin = 0xe8b18a, shirt = 0x1f8fff, pants = 0x172a4a, shoes = 0xff5a36, hair = 0x2b1a12, style = 0 } = look; const cov = style === 1, sk2 = cov ? shirt : skin, lg2 = cov ? pants : skin;
       const hips = this.hips = node(root, [0, .86, 0], [['taper', [0,.02,0], [.36,.2,.25], pants, [Math.PI,0,0]]]);
       const torso = this.torso = node(hips, [0, .08, 0], [
         ['taper', [0,.27,0], [.46,.54,.28], shirt, [Math.PI,0,0]], ['ball', [0,.5,0], [.5,.18,.27], shirt],
         ['box', [0,.33,.135], [.2,.05,.02], 0xffffff], ['box', [0,.25,.13], [.12,.05,.02], 0xffc93c], ['cyl8', [0,.58,0], [.12,.12,.12], skin]]);
       const hairParts = [
         [['sphere', [0,.09,-.025], [.34,.27,.34], hair], ['ball', [0,.17,.09], [.24,.09,.13], hair]],
-        [['sphere', [0,.09,-.03], [.35,.28,.34], hair], ['ball', [0,.06,-.2], [.14,.2,.14], hair], ['torus', [0,.12,-.17], [.12,.12,.12], 0xff4d6d, [1.2,0,0]]],
+        [['sphere', [0,.035,-.055], [.385,.395,.375], (look.scarf ?? hair)], ['ball', [0,-.21,-.04], [.4,.3,.34], (look.scarf ?? hair)], ['ball', [0,-.2,-.07], [.58,.2,.42], (look.scarf ?? hair)]],
         [['sphere', [0,.1,0], [.35,.24,.35], 0x0f9d7a], ['box', [0,.12,.19], [.24,.025,.16], 0x0f9d7a]]][style];
       this.head = node(torso, [0, .74, 0], [['sphere', [0,0,0], [.31,.34,.31], skin],
         ['ball', [-.06,.01,.143], [.045,.055,.03], 0x1a1a22], ['ball', [.06,.01,.143], [.045,.055,.03], 0x1a1a22],
@@ -617,11 +619,11 @@ FB.Renderer = class {
         ['ball', [-.155,-.01,0], [.05,.08,.05], skin], ['ball', [.155,-.01,0], [.05,.08,.05], skin], ...hairParts]);
       this.arm = []; this.fore = []; this.leg = []; this.shin = [];
       for (const s of [-1, 1]) {
-        const a = node(torso, [s * .27, .47, 0], [['ball', [0,0,0], [.15,.15,.15], shirt], ['taper', [0,-.11,0], [.12,.24,.12], shirt, [Math.PI,0,0]], ['cyl8', [0,-.24,0], [.085,.1,.085], skin]]);
-        const f = node(a, [0, -.29, 0], [['ball', [0,0,0], [.09,.09,.09], skin], ['taper', [0,-.12,0], [.09,.25,.09], skin, [Math.PI,0,0]], ['ball', [0,-.28,.005], [.095,.12,.08], skin]]);
+        const a = node(torso, [s * .27, .47, 0], [['ball', [0,0,0], [.15,.15,.15], shirt], ['taper', [0,-.11,0], [.12,.24,.12], shirt, [Math.PI,0,0]], ['cyl8', [0,-.24,0], [.085,.1,.085], sk2]]);
+        const f = node(a, [0, -.29, 0], [['ball', [0,0,0], [.09,.09,.09], skin], ['taper', [0,-.12,0], [.09,.25,.09], sk2, [Math.PI,0,0]], ['ball', [0,-.28,.005], [.095,.12,.08], skin]]);
         this.arm.push(a); this.fore.push(f);
-        const l = node(hips, [s * .105, -.04, 0], [['taper', [0,-.12,0], [.18,.28,.18], pants, [Math.PI,0,0]], ['taper', [0,-.3,0], [.13,.2,.13], skin, [Math.PI,0,0]]]);
-        const k = node(l, [0, -.41, 0], [['ball', [0,0,0], [.12,.12,.12], skin], ['taper', [0,-.16,0], [.12,.32,.12], skin, [Math.PI,0,0]],
+        const l = node(hips, [s * .105, -.04, 0], [['taper', [0,-.12,0], [.18,.28,.18], pants, [Math.PI,0,0]], ['taper', [0,-.3,0], [.13,.2,.13], lg2, [Math.PI,0,0]]]);
+        const k = node(l, [0, -.41, 0], [['ball', [0,0,0], [.12,.12,.12], lg2], ['taper', [0,-.16,0], [.12,.32,.12], lg2, [Math.PI,0,0]],
           ['cyl8', [0,-.28,0], [.1,.1,.1], 0xffffff], ['box', [0,-.36,.045], [.14,.09,.25], shoes], ['ball', [0,-.36,.17], [.14,.09,.1], shoes], ['box', [0,-.4,.05], [.15,.025,.28], 0xf4f4f4]]);
         this.leg.push(l); this.shin.push(k);
       }
@@ -1345,19 +1347,19 @@ FB.CHAPTERS = [
 
 /* شخصیت‌های فرعی آکادمی و مأموریت‌های کوتاه آن‌ها */
 FB.NPCS = [
-  { id: 'sara', name: 'دکتر سارا (پزشک آزمایشگاه)', pos: [27, -27], look: { shirt: 0xffffff, pants: 0x1d4e89, shoes: 0x35c3ee, hair: 0x2b1a12, style: 1 },
+  { id: 'sara', name: 'دکتر سارا (پزشک آزمایشگاه)', pos: [27, -27], look: { shirt: 0xffffff, pants: 0x1d4e89, shoes: 0x35c3ee, hair: 0x2b1a12, style: 1, scarf: 0x4aa3df },
     task: 'گنج‌های علمی «یاقوت تپش» و «زمرد اکسیژن» اطراف آزمایشگاه را پیدا کن!',
     check: () => FB.save.data.gems.gem_0 && FB.save.data.gems.gem_1,
     reward: [45, 20] },
-  { id: 'amir', name: 'مربی امیر (ناجی استخر)', pos: [-49, -8], look: { shirt: 0x00b4d8, pants: 0x023e8a, shoes: 0xffc93c, hair: 0x1a1a22, style: 0 },
+  { id: 'amir', name: 'مهدی شریفی شیرکوهی (ناجی استخر)', pos: [-49, -8], look: { shirt: 0x00b4d8, pants: 0x023e8a, shoes: 0xffc93c, hair: 0x1a1a22, style: 0 },
     task: 'در استخر آکادمی شنا کن و دست‌کم ۲ طول استخر را بپیما!',
     check: () => FB.save.data.swimLaps >= 2,
     reward: [45, 20] },
-  { id: 'nima', name: 'نیما (کاپیتان بسکتبال)', pos: [35, 49], look: { shirt: 0xf77f00, pants: 0x172a4a, shoes: 0xffffff, hair: 0x3a2417, style: 2 },
+  { id: 'nima', name: 'علیرضا رمضانی لاسکی (کاپیتان بسکتبال)', pos: [35, 49], look: { shirt: 0xf77f00, pants: 0x172a4a, shoes: 0xffffff, hair: 0x3a2417, style: 2 },
     task: 'توپ بسکتبال را بردار و ۳ پرتاب موفق داخل حلقه بینداز!',
     check: () => FB.save.data.baskets >= 3,
     reward: [50, 25] },
-  { id: 'tara', name: 'تارا (مسئول پیست دوچرخه)', pos: [14, -7], look: { shirt: 0x35b45a, pants: 0x222833, shoes: 0xff5a36, hair: 0x7a4a21, style: 1 },
+  { id: 'tara', name: 'تارا (مسئول پیست دوچرخه)', pos: [14, -7], look: { shirt: 0x35b45a, pants: 0x222833, shoes: 0xff5a36, hair: 0x7a4a21, style: 1, scarf: 0x1f6f4a },
     task: 'سوار دوچرخه شو (کلید B یا دکمه‌ی 🚲) و یک دور کامل پیست دور آکادمی را رکاب بزن!',
     check: () => FB.save.data.bikeLaps >= 1,
     reward: [55, 25] }
@@ -1664,7 +1666,7 @@ const U = FB.ui = {
     colors('کفش', 'shoes', [[0xff5a36,1],[0xf4f4f4,1],[0x22c55e,2],[0xfacc15,4]]);
     colors('مو', 'hair', [[0x2b1a12,1],[0x0d0d10,1],[0x7a4a21,1],[0xb8863b,2]]);
     const row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<div><b>مدل مو و کلاه</b></div><div class="sw"></div>'; list.appendChild(row);
-    ['کوتاه','دم‌اسبی','کلاه‌دار'].forEach((n, i) => this.button(row.lastChild, n, () => { d.look.style = i; FB.save.write(); FB.game.restyle(); this.shop(back); }, d.look.style === i ? 'primary' : ''));
+    ['کوتاه','روسری','کلاه‌دار'].forEach((n, i) => this.button(row.lastChild, n, () => { d.look.style = i; FB.save.write(); FB.game.restyle(); this.shop(back); }, d.look.style === i ? 'primary' : ''));
     this.items(list, [['shoesUp','👟 کفش دوندگی','سرعت دویدن در بازی بیشتر می‌شود',60],['band','⌚ مچ‌بند هوشمند','محدوده‌ی ضربان را روی صفحه نشان می‌دهد',50]], () => this.shop(back));
   },
   academy(back) { const body = this.panel('🏗️ توسعه‌ی آکادمی', `<p>سکه: ${fa(FB.save.data.coins)}</p><div class="list"></div>`, back);
@@ -1977,7 +1979,7 @@ function boot() {
   G.player = new FB.Character(R, d.look); R.root.add(G.player.root); G.heading = Math.PI;
 
   /* مربی رایا */
-  const coach = G.npc = new FB.Character(R, { shirt: 0xff9f1c, pants: 0x25324a, shoes: 0xffffff, hair: 0x3a2417, style: 2 });
+  const coach = G.npc = new FB.Character(R, { shirt: 0xff9f1c, pants: 0x25324a, shoes: 0xffffff, hair: 0x3a2417, style: 1, scarf: 0x6a3fa0 });
   coach.root.pos = [4.6, 0, 6]; coach.root.rot[1] = -.7; coach.root.scale = [1.08,1.08,1.08]; R.root.add(coach.root); G.P.cyl(4.6,0,6,.35,1.8);
 
   /* شخصیت‌های فرعی آکادمی */
@@ -2334,8 +2336,8 @@ const rainCv = document.createElement('canvas'); rainCv.id = 'rain'; $('view').a
 const drops = Array.from({ length: 130 }, () => [Math.random(), Math.random(), .6 + Math.random() * .6]);
 let raining = false, phase = 'day';
 function weather(dt) {
-  const p = P(), cyc = p.time % 420;
-  const next = p.sky !== 'auto' ? p.sky : cyc < 240 ? 'day' : cyc < 300 ? 'sunset' : cyc < 390 ? 'night' : 'sunset';
+  const p = P(), cyc = p.time % 700;
+  const next = p.sky !== 'auto' ? p.sky : cyc < 400 ? 'day' : cyc < 500 ? 'sunset' : cyc < 650 ? 'night' : 'sunset';
   const wet = p.rain !== 'auto' ? p.rain === 'rain' : (p.time % 530) > 430;
   if (G.playing && next !== phase) U.toast({ day: '☀️ روز شد؛ در آفتاب آب و کلاه را فراموش نکن', sunset: '🌇 غروب شد', night: '🌙 شب شد؛ خواب منظم یادت باشد' }[next]);
   if (G.playing && wet && !raining) U.toast('🌧️ باران گرفت؛ روی سطح خیس احتیاط کن و لباس مناسب بپوش');
@@ -2354,6 +2356,36 @@ function skyPanel(back) {
     Object.entries(names).forEach(([k, n]) => add(row.lastChild, n, () => { p[key] = k; FB.save.write(); skyPanel(back); }, p[key] === k ? 'primary' : '')); }
 }
 
+/* ---------- فلش راهنما: روی زمین جلوی پای بازیکن و کنار نقشه، کمرنگ و بدون مزاحمت ---------- */
+const guideMesh = (() => { const b = new FB.Builder(), c = FB.rgb(0xffc72c), tri = (...v) => { for (const q of [v, [...v].reverse()]) for (const p of q) b.d.push(p[0], 0, p[1], 0, 1, 0, c[0], c[1], c[2], 0); };
+  tri([0, .62], [-.4, .02], [.4, .02]); tri([-.13, .02], [.13, .02], [.13, -.5]); tri([-.13, .02], [.13, -.5], [-.13, -.5]); return R.mesh(b); })();
+const guide = R.root.add(new FB.Node(guideMesh, [0, 0, 0])); guide.visible = false; guide.shadow = false;
+const mapArrow = document.createElement('div'); mapArrow.id = 'mapArrow'; mapArrow.textContent = '▲'; mapArrow.hidden = true; document.body.appendChild(mapArrow);
+function guideUpdate(dt, t) {
+  const tg = G.target, b = G.body.pos, on = P().guide !== false && G.playing && !G.cine && tg && !U.open;
+  const dx = on ? tg[0] - b[0] : 0, dz = on ? tg[2] - b[2] : 0, dist = Math.hypot(dx, dz), far = on && dist > 8;
+  const swim = G.swimming || !G.body.onGround;
+  guide.visible = far && !swim;
+  if (guide.visible) { guide.scale = [1.6, 1, 1.6]; const k = 3.3 + Math.sin(t * 3) * .2, ux = dx / dist, uz = dz / dist; guide.pos = [b[0] + ux * k, b[1] + .06, b[2] + uz * k]; guide.rot[1] = Math.atan2(dx, dz); guide.glow = .2 + .12 * Math.sin(t * 3); }
+  mapArrow.hidden = !far; if (!far) return;
+  const m = $('map'), q = m.getBoundingClientRect(), rot = -(Math.atan2(-dx, -dz) - G.cam.yaw), r = q.width / 2 + 6;
+  mapArrow.style.transform = `translate(${q.left + q.width / 2 + Math.sin(rot) * r - 9}px, ${q.top + q.height / 2 - Math.cos(rot) * r - 9}px) rotate(${rot}rad)`;
+}
+
+/* ---------- ذخیره‌ی خودکار: هر چند ثانیه و هنگام خروج؛ دفعه‌ی بعد از همان جا ادامه می‌دهی ---------- */
+const saveDot = document.createElement('div'); saveDot.id = 'autosave'; saveDot.textContent = '💾 ذخیره شد'; document.body.appendChild(saveDot);
+let saveT = 0, dotT = 0;
+function autosave(dt) {
+  if (dotT > 0 && (dotT -= dt) <= 0) saveDot.classList.remove('on');
+  if (!G.playing || G.cine) return; saveT += dt; if (saveT < 5) return; saveT = 0;
+  const b = G.body.pos; if (!isFinite(b[0] + b[1] + b[2])) return;
+  const d = FB.save.data; d.pos = [+b[0].toFixed(2), Math.max(0, +b[1].toFixed(2)), +b[2].toFixed(2)]; d.heading = +(G.heading || 0).toFixed(2); d.camYaw = +G.cam.yaw.toFixed(2); d.savedAt = Date.now();
+  if (FB.save.write()) { saveDot.classList.add('on'); dotT = 1.6; }
+}
+addEventListener('pagehide', () => { try { const b = G.body.pos, d = FB.save.data; d.pos = [+b[0].toFixed(2), Math.max(0, +b[1].toFixed(2)), +b[2].toFixed(2)]; d.heading = G.heading || 0; d.camYaw = G.cam.yaw; FB.save.write(); } catch (e) {} });
+if (FB.save.data.heading != null && !G.playing) { G.heading = FB.save.data.heading; if (FB.save.data.camYaw != null) G.cam.yaw = FB.save.data.camYaw; }
+const menu0 = U.mainMenu; U.mainMenu = function () { menu0.apply(this, arguments); const a = document.querySelector('#modal .actions'); if (!a || !FB.save.data.savedAt) return; const n = document.createElement('p'); n.className = 'autoNote'; n.textContent = '💾 پیشرفت و جایگاهت خودکار ذخیره می‌شود؛ از همان‌جا ادامه می‌دهی.'; a.parentNode.insertBefore(n, a); };
+
 /* ---------- همراه ورزشی: توله‌یوزپلنگ با پاهای مفصل‌دار ---------- */
 const petMesh = parts => { const b = new FB.Builder(); parts.forEach(a => b.add(...a)); return R.mesh(b); };
 const PO = 0xf2b33d, PD = 0x3a2a18, pet = R.root.add(new FB.Node(null, [1.5, 0, 9]));
@@ -2369,35 +2401,65 @@ const legs = [[-1,-.22], [-1,.22], [1,-.22], [1,.22]].map(([s, z]) => { const up
 const petStage = () => { const n = Object.keys(FB.save.data.done).length; return n >= 7 ? [1.25, 'قهرمان'] : n >= 3 ? [1, 'چابک'] : [.75, 'کوچولو']; };
 const gait = { v: 0, phase: 0, amp: 0, moving: false };
 /* حرکت پا: در مرحله‌ی تکیه، پنجه دقیقاً هم‌سرعتِ بدن عقب می‌رود تا روی زمین سر نخورد (IK دو‌مفصلی) */
+/* محل‌های مجاز برای همراه: فقط روی زمین؛ نه داخل مانع، نه استخر، نه روی سکو و سقف */
+const petFree = (x, z, r) => {
+  const pb = G.W.spots.poolBounds; if (pb && x > pb[0] - .9 && x < pb[1] + .9 && z > pb[2] - .9 && z < pb[3] + .9) return false;
+  for (const c of G.P.colliders) { if (c.off || c.y1 <= .08 || c.y0 >= .9) continue; if (G.P.push(c, x, z, r)) return false; }
+  return Math.abs(x) < 94 && Math.abs(z) < 94;
+};
+const petSpot = (x, z, r) => { if (petFree(x, z, r)) return [x, z]; for (let k = 1; k <= 10; k++) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + k, px = x + Math.cos(a) * k * .55, pz = z + Math.sin(a) * k * .55; if (petFree(px, pz, r)) return [px, pz]; } return [x, z]; };
+const pst = { anchor: null, tgt: null, tt: 0, idle: 0, sit: 0, lie: 0, was: false, stuck: 0, last: null, lastV: 0 };
 function petUpdate(dt, t) {
-  const p = P(); pet.visible = !!p.pet.on && G.playing && !G.cine; if (!pet.visible || !dt) return;
-  const b = G.body.pos, h = G.heading || 0, tx = b[0] - Math.sin(h) * 1.3 + Math.cos(h) * .9, tz = b[2] - Math.cos(h) * 1.3 - Math.sin(h) * .9;
-  const dx = tx - pet.pos[0], dz = tz - pet.pos[2], d = Math.hypot(dx, dz), s = petStage()[0]; pet.scale = [s, s, s];
-  if (d > 14) { pet.pos = [tx, b[1], tz]; gait.v = 0; }
-  gait.moving = gait.moving ? d > .18 : d > .6;
-  let want = gait.moving && d <= 14 ? Math.min(9, d * 3) : 0;
-  if (gait.moving) { const dir = Math.atan2(dx, dz); pet.rot[1] = FB.angDamp(pet.rot[1], dir, 14, dt); want *= Math.max(0, Math.cos(dir - pet.rot[1])); }
+  const p = P(), show = !!p.pet.on && G.playing && !G.cine; pet.visible = show;
+  if (!show) { pst.was = false; return; } if (!dt) return;
+  const b = G.body.pos, s = petStage()[0], r = .3 * s; pet.scale = [s, s, s];
+  const inPool = G.swimming || (G.W.spots.poolBounds && b[0] > G.W.spots.poolBounds[0] - .6 && b[0] < G.W.spots.poolBounds[1] + .6 && b[2] > G.W.spots.poolBounds[2] - .6 && b[2] < G.W.spots.poolBounds[3] + .6);
+  const grounded = G.body.onGround && b[1] < .3 && !inPool;
+  if (grounded || !pst.anchor) pst.anchor = [b[0], b[2], G.heading || 0];
+  const pv = pst.last ? Math.hypot(b[0] - pst.last[0], b[2] - pst.last[1]) / dt : 0; pst.last = [b[0], b[2]];
+  const [ax, az, ah] = pst.anchor;
+  pst.tt -= dt;
+  if (!pst.tgt || pst.tt <= 0) { pst.tt = .25; pst.tgt = petSpot(ax - Math.sin(ah) * 1.3 + Math.cos(ah) * .9, az - Math.cos(ah) * 1.3 - Math.sin(ah) * .9, r); }
+  const [tx, tz] = pst.tgt;
+  if (!pst.was) { pst.was = true; const sp = petSpot(ax + Math.cos(ah) * 1.2, az - Math.sin(ah) * 1.2, r); pet.pos = [sp[0], 0, sp[1]]; pet.rot[1] = ah + 2.4; gait.v = 0; pst.idle = 3; pst.sit = 0; pst.lie = 0; }
+  const dx = tx - pet.pos[0], dz = tz - pet.pos[2], d = Math.hypot(dx, dz), rest = Math.max(pst.sit, pst.lie);
+  if (d > 14 || pst.stuck > 3) { const sp = petSpot(tx, tz, r); pet.pos = [sp[0], 0, sp[1]]; gait.v = 0; pst.stuck = 0; }
+  gait.moving = gait.moving ? d > .18 : d > .7;
+  const wantRest = !gait.moving && gait.v < .3 && pv < .5 && d < 1.6;
+  pst.idle = wantRest ? pst.idle + dt : 0;
+  pst.sit = FB.damp(pst.sit, pst.idle > 1.4 && pst.idle < 12 ? 1 : 0, 5, dt); pst.lie = FB.damp(pst.lie, pst.idle > 12 ? 1 : 0, 2.5, dt);
+  if (pst.idle > 1.4 && pst.idle < 12 && pst.lie > .01) pst.lie = FB.damp(pst.lie, 0, 5, dt);
+  let want = gait.moving && rest < .12 ? Math.min(9, d * 3) : 0;
+  if (gait.moving) { const dir = Math.atan2(dx, dz); pet.rot[1] = FB.angDamp(pet.rot[1], dir, rest > .12 ? 3 : 14, dt); want *= Math.max(0, Math.cos(dir - pet.rot[1])); }
   gait.v = FB.damp(gait.v, want, 10, dt);
-  const moved = Math.min(gait.v * dt, d); pet.pos[0] += Math.sin(pet.rot[1]) * moved; pet.pos[2] += Math.cos(pet.rot[1]) * moved;
-  pet.pos[1] = FB.damp(pet.pos[1], b[1] < .3 ? 0 : b[1], 8, dt);
+  const moved = Math.min(gait.v * dt, d), ox = pet.pos[0], oz = pet.pos[2];
+  pet.pos[0] += Math.sin(pet.rot[1]) * moved; pet.pos[2] += Math.cos(pet.rot[1]) * moved; pet.pos[1] = 0;
+  for (let k = 0; k < 2; k++) for (const c of G.P.colliders) { if (c.off || c.y1 <= .08 || c.y0 >= .9) continue; const v = G.P.push(c, pet.pos[0], pet.pos[2], r); if (v) { pet.pos[0] += v[0]; pet.pos[2] += v[1]; } }
+  const pb = G.W.spots.poolBounds; if (pb) { const x = pet.pos[0], z = pet.pos[2]; if (x > pb[0] - .9 && x < pb[1] + .9 && z > pb[2] - .9 && z < pb[3] + .9) { const e = [[x - (pb[0] - .9), 0], [pb[1] + .9 - x, 1], [z - (pb[2] - .9), 2], [pb[3] + .9 - z, 3]].sort((u, v) => u[0] - v[0])[0][1]; if (e === 0) pet.pos[0] = pb[0] - .9; else if (e === 1) pet.pos[0] = pb[1] + .9; else if (e === 2) pet.pos[2] = pb[2] - .9; else pet.pos[2] = pb[3] + .9; } }
+  pst.stuck = gait.moving && moved > .01 && Math.hypot(pet.pos[0] - ox, pet.pos[2] - oz) < moved * .3 ? pst.stuck + dt : Math.max(0, pst.stuck - dt);
+  const sit = pst.sit * (1 - pst.lie), lie = pst.lie;
   const run = FB.clamp((gait.v / s - 2) / 1.5, 0, 1), duty = FB.lerp(.65, .4, run), stride = FB.lerp(.26, .36, run);
   gait.phase = (gait.phase + moved / s * duty / stride) % 1;
   gait.amp = FB.damp(gait.amp, gait.v > .15 ? 1 : 0, 12, dt);
   const bob = Math.abs(Math.sin(gait.phase * Math.PI * 2)) * FB.lerp(.012, .035, run) * gait.amp - .012 * gait.amp;
-  petBody.pos[1] = bob + (1 - gait.amp) * Math.sin(t * 2.4) * .006; petBody.rot[0] = Math.sin(gait.phase * Math.PI * 2) * .07 * run * gait.amp;
-  tail.rot[1] = Math.sin(t * (gait.v > .15 ? 7 : 2.5)) * .35; tail.rot[0] = -run * .35;
+  const breathe = Math.sin(t * 2.4) * (.006 + rest * .004);
+  petBody.pos[1] = bob + (1 - gait.amp) * breathe - lie * .22 - sit * .02; petBody.rot[0] = Math.sin(gait.phase * Math.PI * 2) * .07 * run * gait.amp + sit * PIT;
+  tail.rot[1] = Math.sin(t * (gait.v > .15 ? 7 : 2.5)) * (.35 + lie * .2); tail.rot[0] = -run * .35 - lie * .5 - sit * .25;
   legs.forEach((leg, i) => {
     const u = (gait.phase + (run > .5 ? [0, .5, .1, .6][i] : [0, .25, .5, .75][i])) % 1;
     let z, lift = 0;
     if (u < duty) z = stride * (.5 - u / duty);
     else { const k = (u - duty) / (1 - duty), e = k * k * (3 - 2 * k); z = stride * (e - .5); lift = Math.sin(k * Math.PI) * FB.lerp(.075, .12, run); }
-    z *= gait.amp; const y = -(HIP + petBody.pos[1] - PAW) + lift * gait.amp;
-    const r = Math.min(SEG * 2 - .001, Math.hypot(z, y)), bend = Math.acos(FB.clamp((r * r - 2 * SEG * SEG) / (2 * SEG * SEG), -1, 1)), side = leg.front ? -1 : 1;
-    leg.up.pos[1] = HIP + petBody.pos[1]; leg.up.rot[0] = -(Math.atan2(z, -y) + side * bend / 2); leg.low.rot[0] = side * bend;
+    const front = leg.front, hipY = HIP + petBody.pos[1] * (front ? 1 : 1) + (front ? sit * .05 : -sit * .17);
+    z = z * gait.amp + (front ? lie * .27 : sit * .2 + lie * .12);
+    const y = -(hipY - PAW) + lift * gait.amp;
+    const rr = Math.min(SEG * 2 - .001, Math.hypot(z, y)), bend = Math.acos(FB.clamp((rr * rr - 2 * SEG * SEG) / (2 * SEG * SEG), -1, 1)), side = front ? -1 : 1;
+    leg.up.pos[1] = hipY; leg.up.rot[0] = -(Math.atan2(z, -y) + side * bend / 2); leg.low.rot[0] = side * bend;
   });
 }
+const PIT = -.38;
 function petPanel(back) {
-  const p = P(), body = U.panel('🐆 دوست ورزشی', `<p>یک توله‌یوزپلنگ که همراهت می‌دود و با کامل‌کردن مأموریت‌ها رشد می‌کند.</p><p>مرحله‌ی رشد: <b>${petStage()[1]}</b> (۳ و ۷ مأموریت: رشد بعدی)</p><div class="ask"><input id="pName" maxlength="14"></div><div class="sw"></div>`, back);
+  const p = P(), body = U.panel('🐆 دوست ورزشی', `<p>یک توله‌یوزپلنگ که همراهت می‌دود، فقط روی زمین می‌ماند، وقتی بایستی کنارت می‌نشیند یا دراز می‌کشد و با کامل‌کردن مأموریت‌ها رشد می‌کند.</p><p>مرحله‌ی رشد: <b>${petStage()[1]}</b> (۳ و ۷ مأموریت: رشد بعدی)</p><div class="ask"><input id="pName" maxlength="14"></div><div class="sw"></div>`, back);
   keys(body); $('pName').value = p.pet.name;
   add(body.querySelector('.sw'), p.pet.on ? 'استراحت کند' : 'همراهم بیا', () => { p.pet.name = esc($('pName').value) || 'تیزپا'; p.pet.on = !p.pet.on; FB.save.write(); U.toast(p.pet.on ? `🐆 ${p.pet.name} همراه تو شد` : `${p.pet.name} استراحت می‌کند`); petPanel(back); }, 'primary');
 }
@@ -2537,7 +2599,7 @@ function hub(back) {
   const go = id => { if (!G.playing) return U.toast('اول بازی را شروع کن'); if (M.current) return U.toast('ابتدا مأموریت فعلی را تمام کن', 'bad'); U.close(); if (id === 'penalty') G.body.pos = [13.5, 0, 56]; M.start(id, 1); };
   const body = U.panel('🏆 مرکز قهرمانی', '<div class="hubGrid"></div>', back), g = body.querySelector('.hubGrid');
   [['📈 کارنامه و نمودار', () => report(here)], ['📝 پیش‌آزمون', () => p.pre ? U.toast('پیش‌آزمون قبلاً ثبت شده است') : exam('pre', here)], ['🎯 پس‌آزمون', () => exam('post', here)], ['🎓 گواهی', () => certificate(here)],
-   ['🥅 پنالتی', () => go('penalty')], ['🏃 ماراتن دانستنی', () => go('marathon')], ['🐆 دوست ورزشی', () => petPanel(here)], ['🌦️ زمان و هوا', () => skyPanel(here)], ['👨‍🏫 پنل معلم', () => teacherPanel(here)]].forEach(([n, f]) => add(g, n, f));
+   ['🥅 پنالتی', () => go('penalty')], ['🏃 ماراتن دانستنی', () => go('marathon')], ['🐆 دوست ورزشی', () => petPanel(here)], [`🧭 فلش راهنما: ${p.guide === false ? 'خاموش' : 'روشن'}`, () => { p.guide = p.guide === false; FB.save.write(); U.toast(p.guide === false ? 'فلش راهنما خاموش شد' : 'فلش راهنما روشن شد'); here(); }], ['🌦️ زمان و هوا', () => skyPanel(here)], ['👨‍🏫 پنل معلم', () => teacherPanel(here)]].forEach(([n, f]) => add(g, n, f));
 }
 const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'bHub'; btn.textContent = '🏆'; btn.title = 'مرکز قهرمانی'; btn.setAttribute('aria-label', 'مرکز قهرمانی'); $('tools').appendChild(btn); btn.onclick = () => { if (!U.open) hub(); };
 for (const name of ['pause', 'mainMenu']) { const orig = U[name]; U[name] = function () { orig.apply(this, arguments); const a = document.querySelector('#modal .actions'); if (!a) return; const b = add(a, '🏆 مرکز قهرمانی', () => hub(() => U[name]()), 'gold'); a.insertBefore(b, a.children[name === 'pause' ? 1 : a.children.length - 2]); }; }
@@ -2550,13 +2612,13 @@ const teleport = G.teleport;
 G.teleport = (pos, heading) => { teleport(pos, heading); if (heading !== undefined) { G.cam.yaw = heading + Math.PI; G.cam.look = [pos[0], pos[1] + 1.45, pos[2]]; } };
 const stations = [{ x: START[0], z: START[1], r: 2.2, label: 'شروع ماراتن دانستنی', action: () => M.start('marathon', 1) }, { x: SPOT[0], z: SPOT[1], r: 2, label: 'ضربات پنالتی', action: () => M.start('penalty', 1) }];
 /* هر فریم پیش از رندر اجرا می‌شود */
-const render = R.render; let last = 0, saveT = 0;
+const render = R.render; let last = 0;
 R.render = function (time) {
   const dt = Math.min(.05, Math.max(0, time - last)); last = time; const live = G.playing && !U.open;
   const p = P(); if (live) p.time += dt;
   /* رفع اشکال: مراحل مأموریت‌ها در نسخه‌ی پایه هیچ‌وقت به‌روزرسانی نمی‌شدند */
   if (live) M.update(dt);
-  syncUI(); shotUpdate(dt); weather(dt); if (live) petUpdate(dt, time);
+  syncUI(); shotUpdate(dt); weather(dt); if (live) petUpdate(dt, time); guideUpdate(dt, time); autosave(dt);
   startRing.visible = mark.visible = !M.current; startRing.rot[1] = time;
   if (!M.current && live) {
     const here = G.body.pos, near = (a) => Math.hypot(here[0] - a[0], here[2] - a[1]) < 2.2;
